@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Anbcorp/sa3toNMEA/runners"
+	"github.com/Anbcorp/sa3toNMEA/website"
 	nmea "github.com/Anbcorp/sa_nmea"
 	"github.com/tidwall/geodesic"
 )
@@ -17,7 +18,7 @@ type client struct {
 }
 
 func main() {
-	b := nmea.NMEABoat{
+	/* 	b := nmea.NMEABoat{
 		Hdg: 279,
 		Spd: 28.2,
 		Cog: 281,
@@ -30,8 +31,10 @@ func main() {
 		Latitude:  46.5086619986689,
 		Longitude: -9.57924805707325,
 		Timestamp: time.Now().UTC(),
-	}
+	} */
 
+	b := website.GetBoatData()
+	b.Timestamp = time.Now().UTC()
 	mutex := new(sync.RWMutex)
 	upd := runners.NewUpdater(60, &b, mutex)
 	ded := runners.NewDeadrecker(1, &b, mutex)

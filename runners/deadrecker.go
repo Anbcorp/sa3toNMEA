@@ -2,6 +2,7 @@ package runners
 
 import (
 	"sync"
+	"time"
 
 	nmea "github.com/Anbcorp/sa_nmea"
 	"github.com/tidwall/geodesic"
@@ -31,6 +32,7 @@ func (dedrek Deadrecker) Update() {
 		&newLat, &newLon, nil)
 	dedrek.Boat.Latitude = newLat
 	dedrek.Boat.Longitude = newLon
+	dedrek.Boat.Timestamp = time.Now().UTC()
 	dedrek.mutex.Unlock()
 }
 
