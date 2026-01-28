@@ -133,7 +133,7 @@ func calculateWA(boatDir float64, windDir float64) float64 {
 
 func GetBoatData() nmea.NMEABoat {
 	// Request the HTML page.
-	res, err := http.Get("https://sailaway.world/cgi-bin/sailaway3/page.pl?p=boat&nr=8451&nr2=")
+	res, err := http.Get("https://sailaway.world/cgi-bin/sailaway3/page.pl?p=boat&nr=29315&nr2=")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func GetBoatData() nmea.NMEABoat {
 	if res.StatusCode != 200 {
 		log.Fatalf("status code error: %d %s", res.StatusCode, res.Status)
 	}
-	htmlFilter := []string{"Position", "Heading/speed", "Course/speed over ground", "True wind", "Apparent wind"}
+	htmlFilter := []string{"Position", "Heading (magnetic)/speed", "GPS course/speed over ground", "True wind direction/speed", "Apparent wind angle/speed"}
 	// mapping, err := ParseHTMLTable(strings.NewReader(htmlContent), htmlFilter)
 	mapping, err := ParseHTMLTable(res.Body, htmlFilter)
 	if err != nil {
@@ -153,24 +153,24 @@ func GetBoatData() nmea.NMEABoat {
 	}
 	var b nmea.NMEABoat
 	b.Latitude, b.Longitude, _ = ParseGPS(mapping["Position"])
-	b.Hdg, b.Spd, _ = ParseHeadingSpeed(mapping["Heading/speed"])
-	b.Cog, b.Sog, _ = ParseHeadingSpeed(mapping["Course/speed over ground"])
+	b.Hdg, b.Spd, _ = ParseHeadingSpeed(mapping["Heading (magnetic)/speed"])
+	b.Cog, b.Sog, _ = ParseHeadingSpeed(mapping["GPS course/speed over ground"])
 
 	var twd, tws float64
-	twd, tws, _ = ParseHeadingSpeed(mapping["True wind"])
+	twd, tws, _ = ParseHeadingSpeed(mapping["True wind direction/speed"])
 	b.Twa = calculateWA(b.Hdg, twd)
 	b.Tws = tws
 
 	var awd, aws float64
-	awd, aws, _ = ParseHeadingSpeed(mapping["Apparent wind"])
+	awd, aws, _ = ParseHeadingSpeed(mapping["Apparent wind angle/speed"])
 	b.Awa = calculateWA(b.Hdg, awd)
 	b.Aws = aws
 
 	fmt.Println(ParseGPS(mapping["Position"]))
-	fmt.Println(ParseHeadingSpeed(mapping["Heading/speed"]))
-	fmt.Println(ParseHeadingSpeed(mapping["Course/speed over ground"]))
-	fmt.Println(ParseHeadingSpeed(mapping["True wind"]))
-	fmt.Println(ParseHeadingSpeed(mapping["Apparent wind"]))
+	fmt.Println(ParseHeadingSpeed(mapping["Heading (magnetic)/speed"]))
+	fmt.Println(ParseHeadingSpeed(mapping["GPS course/speed over ground"]))
+	fmt.Println(ParseHeadingSpeed(mapping["True wind direction/speed"]))
+	fmt.Println(ParseHeadingSpeed(mapping["Apparent wind angle/speed"]))
 
 	return b
 }
