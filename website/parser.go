@@ -48,17 +48,19 @@ func ParseHTMLTable(htmlContent io.ReadCloser, filter []string) (map[string]stri
 	return result, nil
 }
 
-// Heading/speed 	127°, 13.2 kn
+// ParseHeadingSpeed parse heading and speed like 127°, 13.2 kn
 func ParseHeadingSpeed(hdgspd string) (float64, float64, error) {
-	re := regexp.MustCompile(`(\d+)°, (\d+(?:\.\d+)*) kn`)
+	re := regexp.MustCompile(`(\d+)°(?:, (\d+(?:\.\d+)*) kn)?`)
 	parts := re.FindAllStringSubmatch(hdgspd, -1)
 	if len(parts) != 1 {
 		return 0, 0, fmt.Errorf("invalid format")
 	}
 
 	hdg, _ := strconv.ParseFloat(parts[0][1], 64)
-	spd, _ := strconv.ParseFloat(parts[0][2], 64)
-
+	var spd float64
+	if len(parts[0]) > 1 {
+		spd, _ = strconv.ParseFloat(parts[0][2], 64)
+	}
 	return hdg, spd, nil
 }
 
@@ -141,7 +143,7 @@ func GetBoatData() nmea.NMEABoat {
 	if res.StatusCode != 200 {
 		log.Fatalf("status code error: %d %s", res.StatusCode, res.Status)
 	}
-	htmlFilter := []string{"Position", "Heading (magnetic)/speed", "GPS course/speed over ground", "True wind direction/speed", "Apparent wind angle/speed"}
+	htmlFilter := []string{"Position", "Heading (magnetic)/speed", "Heading (gps)", "GPS course/speed over ground", "True wind direction/speed", "Apparent wind angle/speed"}
 	// mapping, err := ParseHTMLTable(strings.NewReader(htmlContent), htmlFilter)
 	mapping, err := ParseHTMLTable(res.Body, htmlFilter)
 	if err != nil {
@@ -153,7 +155,8 @@ func GetBoatData() nmea.NMEABoat {
 	}
 	var b nmea.NMEABoat
 	b.Latitude, b.Longitude, _ = ParseGPS(mapping["Position"])
-	b.Hdg, b.Spd, _ = ParseHeadingSpeed(mapping["Heading (magnetic)/speed"])
+	_, b.Spd, _ = ParseHeadingSpeed(mapping["Heading (magnetic)/speed"])
+	b.Hdg, _, _ = ParseHeadingSpeed(mapping["Heading (gps)"])
 	b.Cog, b.Sog, _ = ParseHeadingSpeed(mapping["GPS course/speed over ground"])
 
 	var twd, tws float64
@@ -168,6 +171,7 @@ func GetBoatData() nmea.NMEABoat {
 
 	fmt.Println(ParseGPS(mapping["Position"]))
 	fmt.Println(ParseHeadingSpeed(mapping["Heading (magnetic)/speed"]))
+	fmt.Println(ParseHeadingSpeed(mapping["Heading (gps)"]))
 	fmt.Println(ParseHeadingSpeed(mapping["GPS course/speed over ground"]))
 	fmt.Println(ParseHeadingSpeed(mapping["True wind direction/speed"]))
 	fmt.Println(ParseHeadingSpeed(mapping["Apparent wind angle/speed"]))
